@@ -1,137 +1,132 @@
-# 🧠 Digital Twin: Agentic RAG Personal Assistant
+# 🧠 DigitalTwin: an Agentic RAG Assistant That Answers as Me
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-blue) ![LangChain](https://img.shields.io/badge/LangChain-Framework-green) ![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-red) ![OpenAI](https://img.shields.io/badge/LLM-GPT--4o--Mini-orange)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue) ![LangChain](https://img.shields.io/badge/LangChain-Framework-green) ![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-red) ![OpenAI](https://img.shields.io/badge/LLM-GPT--4o--mini-orange) ![ChromaDB](https://img.shields.io/badge/Vector%20DB-ChromaDB-purple)
 
-A production-grade **Agentic RAG (Retrieval-Augmented Generation)** system that serves as a "Digital Twin." It autonomously decides whether to answer queries based on my personal local data (Resume, Projects, Codebase) or by searching the live internet.
+<p>
+  <a href="https://arati-digital-twin-agentic-rag.streamlit.app"><img src="https://img.shields.io/badge/▶%20Try%20the%20live%20demo-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live demo"/></a>
+</p>
+
+An AI version of me that answers questions about my work, projects and skills **from my own documents**, and searches the web when the question isn't about me. You can type or talk to it, and it can talk back.
+
+Built and deployed solo, from February to November 2026.
 
 ## 🎥 Visual Demo
 
 > **"Mind decides. Body acts."**
-> Watch how the Agentic Brain processes a user query in real-time vs. retrieving static memory.
+> Watch how the agent processes a query in real time instead of retrieving static memory.
 
-*[watch the full architectural breakdown on LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7424666816813223937/?originTrackingId=dKu36J6UxoOKh2MaveFe1Q%3D%3D).*
+*[Watch the full architectural breakdown on LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7424666816813223937/?originTrackingId=dKu36J6UxoOKh2MaveFe1Q%3D%3D).*
+
+---
+
+## 🐛 The bug that shaped this project
+
+The first version let the LLM decide on its own when to search my documents. In demos it looked fine.
+
+Then I tested it properly, comparing answers against what my files actually said. Casually worded but real questions (*"so what's your learning journey been like?"*) were treated as small talk: the agent skipped retrieval and answered confidently… and vaguely.
+
+So I stopped leaving that decision to the model. A fast, rule-based **query classifier** (no API call) now runs first:
+
+| Type of message | What happens |
+|---|---|
+| Greetings, chit-chat, questions about the chat itself, off-topic | No retrieval |
+| Light personal questions (*"what's your name?"*) | Light retrieval, **3 chunks** |
+| Real questions about me (*projects, skills, experience*) | **Forced** retrieval, **8 chunks** (up from 5) |
+
+In my manual testing, ungrounded answers dropped noticeably. It **reduces** hallucinations; it doesn't eliminate them.
 
 ---
 
 ## 🚀 Key Features
 
-* **🕵️‍♂️ Agentic Workflow (ReAct Pattern):**
+* **🕵️ Agentic workflow (ReAct-style tool calling).** The agent picks a tool for each question:
+  * `search_my_files`: questions about me (resume, projects, notes, code)
+  * `duckduckgo_search`: real-time or external questions
+  * direct answer: general knowledge and chit-chat
+* **🧭 Query classifier + forced retrieval.** For real questions, retrieval always happens before the LLM answers (see above).
+* **🔁 Follow-up handling.** Short follow-ups like *"tell me more"* or *"list them"* carry almost no meaning on their own, so the retrieval query is enriched with the previous question before searching.
+* **📂 Multi-format ingestion.** PDF, DOCX, CSV and text/code files (`.txt .md .py .sh .json .log .java .c`), split into overlapping chunks and embedded with OpenAI embeddings.
+* **🎙️ Voice in, voice out.** Speech-to-text with OpenAI Whisper, replies spoken with edge-tts.
+* **🧠 Conversation memory.** Chat history per session (`FileChatMessageHistory`), so it remembers what you just asked.
+* **🛡️ Grounding prompts.** The system prompt tells the model to answer personal questions only from retrieved context, never from its own knowledge.
 
-  Unlike standard RAG chains, this system uses an Agent that reasons before acting. It dynamically selects tools based on user intent:
-  * `search_my_files`: For questions about "Arati" (Resume, specific coding projects).
-  * `duckduckgo_search`: For real-time queries (e.g., "Current Bitcoin price").
-  * **Direct Answer**: For chit-chat or general knowledge.
-
-* **📂 Multi-Modal "Universal Router":**
-
-  Custom file ingestion that supports more than just PDFs. It automatically detects and routes:
-  * `.pdf` (Resumes/Docs)
-  * `".txt",
-                    ".py",
-                    ".sh",
-                    ".md",
-                    ".json",
-                    ".log",
-                    ".java",
-                    ".c"` (Codebases)
-  * `.csv` (Data spreadsheets)
-
-* **🧠 Persistent Memory:**
-
-  Implements `FileChatMessageHistory` to remember context across conversation turns (e.g., "What was the last thing I asked you?").
-
-* **🧹 "Nuclear" Data Cleanup:**
-
-  Automated protocol to flush and rebuild the Vector DB on restart, solving the "Ghost Data" issue where deleted files persisted in embeddings.
-
-* **🛡️ Hallucination Control:**
-
-  Engineered system prompts to prioritize local context over pre-trained knowledge.
 ---
 
 ## 🛠️ Tech Stack
 
-* **LLM:** GPT-4o-mini (via OpenAI API)
-* **Orchestration:** LangChain (Python)
-* **Vector Database:** ChromaDB (Local persistence)
-* **Frontend:** Streamlit
-* **Tools:** DuckDuckGo Search, PyPDF, Custom File Loaders
+* **LLM:** GPT-4o-mini (OpenAI API) · **Embeddings:** OpenAI
+* **Orchestration:** LangChain (tool-calling agent)
+* **Vector store:** ChromaDB, in-memory (`EphemeralClient`), rebuilt from `assets/` at startup
+* **Frontend & hosting:** Streamlit, deployed on Streamlit Community Cloud
+* **Tools:** DuckDuckGo search, PyPDF, Docx2txt, CSV/Text loaders, Whisper, edge-tts
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ How a question flows
 
-The system follows a **ReAct (Reasoning + Acting)** loop:
-
-1.  **Input:** User asks a question.
-2.  **Thought:** The LLM analyzes the query to determine the required domain.
-3.  **Action:**
-    * If *Personal*, it queries the **ChromaDB** vector store.
-    * If *External*, it queries **DuckDuckGo**.
-4.  **Observation:** The tool returns raw data.
-5.  **Final Answer:** The LLM synthesizes the data into a natural language response.
+1. **Input:** you type or speak a question.
+2. **Classify:** the rule-based classifier decides: no retrieval, light retrieval (k=3) or forced retrieval (k=8).
+3. **Retrieve:** for personal questions, ChromaDB returns the most relevant chunks from my documents (follow-ups are enriched first).
+4. **Reason & act:** the agent answers from that context, or calls DuckDuckGo for external questions.
+5. **Answer:** the reply is shown and, if voice is on, spoken back.
 
 ---
 
-## ⚙️ Installation & Setup
+## ⚙️ Run it locally
 
-1.  **Clone the Repository**
+1. **Clone the repository**
     ```bash
     git clone https://github.com/AratiSankaliya12/digital-twin-agentic-rag.git
     cd digital-twin-agentic-rag
     ```
-
-2.  **Create a Virtual Environment**
+2. **Create a virtual environment**
     ```bash
     python -m venv venv
     source venv/bin/activate  # On Windows: venv\Scripts\activate
     ```
-
-3.  **Install Dependencies**
+3. **Install dependencies**
     ```bash
     pip install -r requirements.txt
     ```
-
-4.  **Set Up Environment Variables**
-    Create a `.env` file in the root directory and add your OpenAI API key:
+4. **Add your OpenAI API key** in a `.env` file in the root folder:
     ```env
-    OPENAI_API_KEY=your_sk_key_here
+    OPENAI_API_KEY=your_key_here
     ```
-
-5.  **Run the Application**
+5. **Run the app**
     ```bash
-    streamlit run app.py
+    streamlit run 02_The_Interface/app.py
     ```
 
 ---
 
 ## 📂 Project Structure
 
-This repository is organized into phases, mirroring my learning journey from basic experiments to a production microservice.
+The folders follow my learning journey, from first experiments to the deployed app.
 
 ```text
-├── 00_The_Research_Lab/       # Phase 0: R&D
-│   ├── Memory_Experiments/    # Prototypes for Interactive vs Persistent Memory
-│   └── RAG_Experiments/       # Evolution from Basic PDF RAG to Multi-Doc Routers
-│
-├── 01_The_Pipeline/           # Phase 1: The Core
-│   └── main.py                # Basic RAG bot (Fixed "Ghost Data" & Hallucinations)
-│
-├── 02_The_Agent/              # Phase 2: The Brain
-│   └── agent.py               # ReAct Agent with Tool Calling (File Search + DuckDuckGo)
-│
-├── 03_The_Interface/          # Phase 3: The Face
-│   └── app.py                 # Streamlit Web App with Session State & Caching
-│
-├── 04_The_Production_API/     # Phase 4: The Microservice
-│   ├── server.py              # FastAPI Backend (REST API)
-│   └── rag_core.py            # Decoupled Agent Logic
-│
-├── assets/                    # Screenshots & Demo Videos
-└── README.md                  # Documentation
+├── 00_The_Research_Lab/       # Phase 0: experiments (memory types, RAG variants)
+├── 01_The_Pipeline/           # Phase 1: first RAG bot (fixed "ghost data" from deleted files)
+├── 02_The_Interface/          # Phase 2: the Streamlit app that's deployed (app.py)
+├── agent_module/              # The brain: classifier, retrieval, agent + tools, voice helpers
+│   ├── agent.py
+│   ├── voice_helper.py
+│   └── audio_player.py
+├── 03_The_Production_API/     # Experiment: a FastAPI wrapper around the agent (not used by the live app)
+├── Challenges & Solutions/    # Bugs I hit and how I fixed them
+├── assets/                    # The documents the twin learns from
+└── config.py
 ```
+
+---
+
+## 🧩 Honest limitations
+
+* **The vector store is in-memory.** On Streamlit Cloud the persistent ChromaDB store couldn't open its SQLite file, so the index is rebuilt from `assets/` on every start. Fine for a personal demo; for production I'd use a hosted or persistent vector DB.
+* **Evaluation is manual so far.** I test with a set of real questions and check answers against my documents. Turning that into an automated eval set is the next step.
+* **The classifier is rule-based.** It's fast and free, but messages that don't match any rule fall back to default behaviour.
+
 ---
 
 ## 🚧 Challenges & Solutions
 
-[Click here!](https://github.com/AratiSankaliya12/digital-twin-agentic-rag/tree/main/Challenges%20%26%20Solutions)
+[Read the bugs I hit and how I fixed them →](https://github.com/AratiSankaliya12/digital-twin-agentic-rag/tree/main/Challenges%20%26%20Solutions)
