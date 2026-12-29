@@ -5,7 +5,12 @@ import time
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from agent_module.agent import setup_vectorstore, create_agent_system, log_agent_steps
+from agent_module.agent import (
+    setup_vectorstore,
+    create_agent_system,
+    log_agent_steps,
+    assets_fingerprint,
+)
 import importlib
 import agent_module.voice_helper
 
@@ -69,13 +74,14 @@ if len(st.session_state.messages) == 0:
 
 # --- LOAD AGENT ---
 
-# Clear cached agent and vectorstore
-st.cache_resource.clear()
-
-
-@st.cache_resource
-def load_agent():
-    print("Loading updated knowledge base...")
+# Streamlit re-runs this whole script on every interaction, so the agent must
+# be cached — otherwise every message re-embeds the entire knowledge base.
+# The cache key is a fingerprint of assets/: it is reused while the files are
+# unchanged, and rebuilt automatically when any file is added/edited/removed.
+# max_entries=1 frees the old vector store when a new version is built.
+@st.cache_resource(max_entries=1, show_spinner="Loading knowledge base...")
+def load_agent(knowledge_fingerprint: str):
+    print(f"Loading updated knowledge base (fingerprint {knowledge_fingerprint})...")
 
     vectorstore = setup_vectorstore()
 
@@ -86,7 +92,7 @@ def load_agent():
     return agent_executor
 
 
-agent_executor = load_agent()
+agent_executor = load_agent(assets_fingerprint())
 
 
 # --- SIDEBAR SETTINGS ---
