@@ -21,7 +21,9 @@ from agent_module.voice_helper import (
     clean_text_for_speech,
 )
 from agent_module.audio_player import render_custom_audio_player
-from langchain_community.chat_message_histories import FileChatMessageHistory
+import uuid
+
+from langchain_core.chat_history import InMemoryChatMessageHistory
 from langchain_core.runnables.history import RunnableWithMessageHistory
 
 # --- PAGE CONFIGURATION ---
@@ -63,6 +65,16 @@ and also explore the internet when needed
 # --- SESSION STATE ---
 if "messages" not in st.session_state:
     st.session_state.messages = []
+
+# Each browser tab gets its own Streamlit session, so anything stored in
+# st.session_state belongs to one visitor only. The LLM's conversation memory
+# lives here too (in RAM), so two visitors never see each other's chat.
+# It disappears when the tab is closed/refreshed or the server restarts —
+# this is per-session memory, not durable storage.
+if "session_id" not in st.session_state:
+    st.session_state.session_id = uuid.uuid4().hex[:8]  # for logs only
+if "llm_history" not in st.session_state:
+    st.session_state.llm_history = InMemoryChatMessageHistory()
 
 if len(st.session_state.messages) == 0:
     st.session_state.messages.append(
@@ -192,17 +204,18 @@ if user_input:
 
         try:
 
-            def get_session_history(session_id: str):
-                return FileChatMessageHistory(f"./memory_agent_{session_id}.json")
+            # This visitor's own history object (see SESSION STATE above).
+            history = st.session_state.llm_history
 
             agent_with_memory = RunnableWithMessageHistory(
                 agent_executor,
-                get_session_history,
+                lambda session_id: history,
                 input_messages_key="input",
                 history_messages_key="chat_history",
             )
 
-            config = {"configurable": {"session_id": "streamlit_user_v2"}}
+            config = {"configurable": {"session_id": st.session_state.session_id}}
+            print(f"[session {st.session_state.session_id}] {len(history.messages)} stored messages")
 
             response = agent_with_memory.invoke({"input": user_input}, config=config)
 
