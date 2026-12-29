@@ -346,6 +346,27 @@ def build_retrieval_query(user_input: str, chat_history) -> str:
     return user_input
 
 
+# How many past messages the LLM sees each turn: 10 = the last 5
+# question/answer pairs. Enough for "he/she/it/that project" follow-ups;
+# older turns are dropped from the prompt so token cost doesn't keep growing.
+MAX_HISTORY_MESSAGES = 10
+
+
+def trim_history(chat_history, max_messages: int = MAX_HISTORY_MESSAGES):
+    """Return only the most recent max_messages messages.
+
+    History is stored as human/AI pairs, so an even max_messages keeps whole
+    pairs. If the cut would start on an AI message (e.g. an odd limit), that
+    orphan answer is dropped so the window always starts with a question.
+    """
+    if max_messages <= 0:
+        return []
+    recent = list(chat_history or [])[-max_messages:]
+    if recent and getattr(recent[0], "type", None) == "ai":
+        recent = recent[1:]
+    return recent
+
+
 # --- PART 2: FORCED-RETRIEVAL WRAPPER ---
 from langchain_core.runnables import RunnableLambda
 
@@ -379,6 +400,11 @@ def make_forced_retrieval_runnable(agent_executor, vectorstore):
     """
 
     def forced_retrieval_fn(inputs):
+        # Cap what the LLM sees from earlier turns (cost + latency stay flat
+        # however long the chat gets). This is a copy: the full history is
+        # still kept and saved by RunnableWithMessageHistory.
+        inputs = dict(inputs)
+        inputs["chat_history"] = trim_history(inputs.get("chat_history", []))
         user_input = inputs.get("input", "")
         query_type = classify_query(user_input)
 
