@@ -228,6 +228,29 @@ def classify_query(user_input: str) -> str:
 
 
 # --- PART 1: KNOWLEDGE BASE ---
+def assets_fingerprint(folder: str = None) -> str:
+    """
+    Returns a short hash of every file in the knowledge-base folder (relative
+    path + file contents). Used as the cache key for the Streamlit app: same
+    files -> same fingerprint -> cached vector store is reused; any file added,
+    removed, renamed or edited -> new fingerprint -> vector store is rebuilt.
+    Reading a few hundred KB of local files is far cheaper than re-embedding
+    every chunk through the OpenAI API on each Streamlit rerun.
+    """
+    import hashlib
+
+    folder = folder or DATA_FOLDER
+    digest = hashlib.sha256()
+    for root, dirs, files in os.walk(folder):
+        dirs.sort()  # deterministic walk order
+        for name in sorted(files):
+            path = os.path.join(root, name)
+            digest.update(os.path.relpath(path, folder).encode())
+            with open(path, "rb") as f:
+                digest.update(f.read())
+    return digest.hexdigest()[:16]
+
+
 def setup_vectorstore():
     print(f"--- 1. Scanning '{DATA_FOLDER}' ---")
     all_docs = []
