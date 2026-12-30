@@ -45,7 +45,7 @@ SECTION 1 — PERSONAL INTRODUCTION AND PROFILE
 Q1. Tell me about yourself. I am final-year B.Tech student in
 Artificial Intelligence and Data Science at A.D. Patel Institute of
 Technology, CVM University. I have a strong academic foundation and a
-CGPA of 9.57. I enjoy building practical software systems, especially
+CGPA of 9.65. I enjoy building practical software systems, especially
 where backend engineering and AI can solve real problems. Two projects
 that represent my work are a Bank Transaction System built with Node.js,
 Express, and MongoDB, and a Digital Twin personal assistant built using
@@ -100,7 +100,7 @@ SECTION 2 — EDUCATION AND ACADEMIC ACHIEVEMENTS
 Q8. Tell me about your education. I am pursuing a B.Tech in Artificial
 Intelligence and Data Science at A.D. Patel Institute of Technology, CVM
 University. I started in July 2023 and am currently in my fourth year. My
-academic performance has been strong, with a CGPA of 9.57.
+academic performance has been strong, with a CGPA of 9.65.
 
 Q9. Why did you choose Artificial Intelligence and Data Science? I was
 interested in how software can use data to identify patterns, support
@@ -110,7 +110,7 @@ applications together. As I progressed, I became especially interested
 in Generative AI and agentic systems.
 
 Q10. How have you performed academically? I have maintained a CGPA of
-9.57. I also received academic recognition, including First Rank in AI
+9.65. I also received academic recognition, including First Rank in AI
 and DS at A.D. Patel Institute of Technology in April 2024 and the
 Felicitation of Toppers recognition associated with the Dewang Mehta IT
 Awards in August 2024.
@@ -898,8 +898,8 @@ SECTION 12 — ANSWER GUIDANCE AND FACTUAL BOUNDARIES
 CONFIRMED PROFILE DETAILS - Name: Arati Sankaliya. - Degree: B.Tech in
 Artificial Intelligence and Data Science. - Institute: A.D. Patel
 Institute of Technology, CVM University. - Current academic year in the
-available profile: third year. - CGPA stated in the available resume:
-9.57. - Academic recognition: First Rank in AI & DS (April 2024);
+available profile: final year. - CGPA stated in the available resume:
+9.65. - Academic recognition: First Rank in AI & DS (April 2024);
 Felicitation of Toppers — Dewang Mehta IT Awards (August 2024). -
 Programming languages listed: Python, Java, JavaScript. - AI/ML
 technologies listed: PyTorch, Hugging Face Transformers, OpenCV. -
