@@ -19,7 +19,7 @@ def get_openai_client():
     if not api_key:
         raise ValueError("OPENAI_API_KEY not found in environment. Please set it in your .env file.")
     
-    return OpenAI(api_key=api_key)
+    return OpenAI(api_key=api_key, timeout=60, max_retries=2)
 
 def transcribe_audio(audio_file) -> str:
     """

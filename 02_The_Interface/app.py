@@ -5,12 +5,22 @@ import time
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from agent_module.agent import (
-    setup_vectorstore,
-    create_agent_system,
-    log_agent_steps,
-    assets_fingerprint,
-)
+try:
+    from agent_module.agent import (
+        setup_vectorstore,
+        create_agent_system,
+        log_agent_steps,
+        assets_fingerprint,
+    )
+except Exception as import_err:
+    # Most likely a missing OPENAI_API_KEY (config.MissingAPIKeyError).
+    # Show a clear setup message instead of a raw traceback page.
+    st.set_page_config(page_title="Digital Twin AI Assistant", page_icon="🧠")
+    st.error("The Digital Twin can't start right now.")
+    st.caption(str(import_err) if type(import_err).__name__ == "MissingAPIKeyError" else "Check the server logs for details.")
+    print(f"❌ Startup failed: {type(import_err).__name__}: {import_err}")
+    st.stop()
+from agent_module.errors import friendly_error, log_error
 import importlib
 import agent_module.voice_helper
 
@@ -104,7 +114,14 @@ def load_agent(knowledge_fingerprint: str):
     return agent_executor
 
 
-agent_executor = load_agent(assets_fingerprint())
+try:
+    agent_executor = load_agent(assets_fingerprint())
+except Exception as e:
+    # e.g. bad API key or OpenAI down while embedding the knowledge base.
+    # Failed calls are not cached, so the next visit retries the build.
+    log_error("building the knowledge base", e)
+    st.warning(friendly_error(e))
+    st.stop()
 
 
 # --- SIDEBAR SETTINGS ---
@@ -186,7 +203,8 @@ if chat_submission:
             try:
                 user_input = transcribe_audio(chat_submission.audio)
             except Exception as e:
-                st.sidebar.warning(f"Voice transcription failed: {e}")
+                log_error("voice transcription", e)
+                st.warning("I couldn't understand that recording. Please try again or type your question.")
     elif chat_submission.text:
         user_input = chat_submission.text
 
@@ -242,7 +260,8 @@ if user_input:
                                 pitch=pitch_str,
                             )
                     except Exception as tts_err:
-                        st.sidebar.warning(f"Voice generation failed: {tts_err}")
+                        log_error("voice generation", tts_err)
+                        st.sidebar.warning("Voice is unavailable right now, so this answer is text only.")
 
             # --- TYPING EFFECT OR INSTANT DISPLAY ---
             if enable_voice:
@@ -255,8 +274,10 @@ if user_input:
                     time.sleep(0.006)
 
         except Exception as e:
-            full_response = f"Error: {str(e)}"
-            message_placeholder.error(full_response)
+            # Visitors get a friendly line; the real error goes to the server log.
+            log_error("answering a message", e)
+            full_response = friendly_error(e)
+            message_placeholder.warning(full_response)
             audio_bytes = None
 
         st.session_state.messages.append(
