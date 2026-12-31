@@ -356,7 +356,7 @@ PROJECT OVERVIEW The Digital Twin is a personal AI assistant designed to
 answer questions using personal knowledge sources and to use web search
 for general or current information when appropriate. The project uses
 Python, LangChain, OpenAI models, ChromaDB, embeddings, a multi-format
-ingestion pipeline, an agent/tool-calling workflow based on ReAct, and a
+ingestion pipeline, a tool-calling agent with a ReAct-style loop, and a
 Streamlit interface. The knowledge pipeline supports PDFs, code files,
 CSVs, and text-based documents. The system uses prompt instructions and
 local-context prioritization to reduce unsupported answers. Conversation
@@ -396,18 +396,25 @@ makes the workflow more flexible, although it also requires careful tool
 design and evaluation.
 
 Q50. Explain the ReAct framework. ReAct stands for Reasoning and Acting.
-It is a framework in which an agent alternates between deciding what
-action is needed and using a tool to obtain information. The tool’s
-output is then used in the next step before the agent produces its final
-response. In my project, this allows the agent to choose between local
-knowledge retrieval and web search when appropriate.
+The model alternates between reasoning about what it needs and acting by
+calling a tool, reads the tool's result, and repeats until it can
+answer. Classic ReAct does this as text: Thought, Action and Observation
+lines that code has to parse. My agent uses the same loop but through
+OpenAI's native tool calling: the model returns structured tool calls
+and LangChain's AgentExecutor runs them. So I describe it as a
+tool-calling agent with a ReAct-style loop. Structured tool calls avoid
+the parsing errors that text-based ReAct can have.
 
-Q51. Explain the ReAct flow in your project. A user submits a question.
-The agent evaluates which information source is appropriate. If the
-question is about my profile or projects, it can use the local RAG
-retrieval tool. If the question requires general or current information,
-it can use web search. The agent receives the tool result and then
-generates the response using the available evidence.
+Q51. Explain the ReAct flow in your project. A question first goes
+through a rule-based classifier in my code. For questions about me,
+retrieval is forced in code: 8 chunks for substantive questions and 3
+for casual ones are added to the prompt before the model answers.
+Greetings and off-topic questions skip retrieval. Then the agent runs
+its tool-calling loop: it can still call my file-search tool, or web
+search for general questions, read the result, and write the answer. I
+moved personal retrieval out of the model's hands because the agent
+sometimes skipped the search and made things up. On my evaluation set,
+searching when needed went from 84% to 100%.
 
 Q52. What tools does your agent use? The main tools are local vector
 retrieval from the ChromaDB knowledge base and web search through a

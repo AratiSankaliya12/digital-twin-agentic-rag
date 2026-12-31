@@ -113,7 +113,6 @@ The folders follow my learning journey, from first experiments to the deployed a
 │   ├── agent.py
 │   ├── voice_helper.py
 │   └── audio_player.py
-├── 03_The_Production_API/     # Experiment: a FastAPI wrapper around the agent (not used by the live app)
 ├── Challenges & Solutions/    # Bugs I hit and how I fixed them
 ├── assets/                    # The documents the twin learns from
 └── config.py
