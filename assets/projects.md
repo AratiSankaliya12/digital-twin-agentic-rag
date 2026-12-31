@@ -65,13 +65,13 @@ My main technology stack includes:
 - **OpenAI GPT-4o-mini:** Language model.
 - **Streamlit:** User interface.
 - **DuckDuckGo Search:** Web search tool.
-- **FileChatMessageHistory:** Conversation history management.
+- **InMemoryChatMessageHistory:** Per-session conversation history (one per browser tab).
 
 For retrieval, I use `create_retriever_tool` around a Chroma retriever. I provide the agent with this retrieval tool and DuckDuckGo search as separate tools.
 
 The agent is created using `create_tool_calling_agent` and executed through `AgentExecutor`.
 
-Conversation history is handled using `FileChatMessageHistory` so messages can persist across turns within the configured session storage.
+Conversation history is kept in memory per browser session (`InMemoryChatMessageHistory` in Streamlit session state), so each visitor has their own chat and the model sees only the last 10 messages. Earlier it used one shared `FileChatMessageHistory` file for every visitor, which I fixed in December 2026.
 
 ### Q3: How does the agent decide which tool to use?
 
@@ -119,7 +119,7 @@ I understood that adding more retrieved documents doesn't automatically improve 
 
 I mitigated this by keeping the retriever's `k` value at 5 instead of including 10 or more loosely relevant chunks.
 
-This helped keep the retrieved context more focused.
+This helped keep the retrieved context more focused. Later, when I moved retrieval into code with a query classifier, I settled on 8 chunks for substantive questions and 3 for casual ones; the search tool itself still uses 5.
 
 ### Q5: What was the hardest part of deployment?
 
