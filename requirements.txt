@@ -1,15 +1,39 @@
-streamlit
-langchain
-langchain-community
-langchain-core
-langchain-openai
-langchain-chroma
-langchain-classic
-chromadb
-ddgs
-pypdf
-docx2txt
-tiktoken
-protobuf>=3.20.0,<4.0.0
-gTTS
-edge-tts
+# Direct dependencies, pinned to the versions the tests, the golden-set eval
+# and manual testing ran against on 31 Dec 2026. Unpinned versions broke the
+# Streamlit Cloud deploy before (April 2026), and every merge to main
+# redeploys. To upgrade: change a pin, run `python -m pytest` and
+# `python eval/run_eval.py --mode forced`, then commit.
+# Transitive dependencies are not locked (the cloud Python version may
+# differ from local), so a full lock file is a possible next step.
+
+# UI
+streamlit==1.60.0
+
+# LangChain (1.x; langchain-core 2.0 will remove RunnableWithMessageHistory)
+langchain==1.5.2
+langchain-core==1.8.4
+langchain-classic==1.0.8
+langchain-community==0.4.2
+langchain-openai==1.8.5
+langchain-chroma==1.1.0
+langchain-text-splitters==1.1.3
+
+# LLM / embeddings
+openai==3.57.0
+tiktoken==0.14.0
+
+# Vector store
+chromadb==1.5.9
+protobuf==3.20.3  # was ">=3.20.0,<4.0.0": kept below 4 since the April deploy fix
+
+# Tools and loaders
+ddgs==9.16.1
+pypdf==7.1.1
+docx2txt==0.9
+
+# Voice
+gTTS==2.5.4
+edge-tts==7.3.1
+
+# Config (.env for local runs)
+python-dotenv==1.2.4

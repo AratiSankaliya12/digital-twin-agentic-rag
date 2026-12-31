@@ -46,7 +46,7 @@ the bot now searches my files every time it should (**100%** vs **84%**), finds 
   * direct answer: general knowledge and chit-chat
 * **🧭 Query classifier + forced retrieval.** For real questions, retrieval always happens before the LLM answers (see above).
 * **🔁 Follow-up handling.** Short follow-ups like *"tell me more"* or *"list them"* carry almost no meaning on their own, so the retrieval query is enriched with the previous question before searching.
-* **📂 Multi-format ingestion.** PDF, DOCX, CSV and text/code files (`.txt .md .py .sh .json .log .java .c`), split into overlapping chunks and embedded with OpenAI embeddings.
+* **📂 Multi-format ingestion.** PDF, DOCX, CSV and text/code files (`.txt .md .py .sh .json .java`), split into overlapping chunks and embedded with OpenAI embeddings.
 * **🎙️ Voice in, voice out.** Speech-to-text with OpenAI Whisper, replies spoken with edge-tts.
 * **🧠 Conversation memory.** Chat history per session (`FileChatMessageHistory`), so it remembers what you just asked.
 * **🛡️ Grounding prompts.** The system prompt tells the model to answer personal questions only from retrieved context, never from its own knowledge.
@@ -89,6 +89,7 @@ the bot now searches my files every time it should (**100%** vs **84%**), finds 
     ```bash
     pip install -r requirements.txt
     ```
+    Versions are pinned (tested on Python 3.13 and 3.14). For tests: `pip install -r requirements-dev.txt` then `python -m pytest`.
 4. **Add your OpenAI API key** in a `.env` file in the root folder:
     ```env
     OPENAI_API_KEY=your_key_here
