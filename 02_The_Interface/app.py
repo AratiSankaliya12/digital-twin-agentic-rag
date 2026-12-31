@@ -90,7 +90,7 @@ if len(st.session_state.messages) == 0:
     st.session_state.messages.append(
         {
             "role": "assistant",
-            "content": "Hey, I'm Arati's Digital Twin. Feel free to ask me anything about my work, projects, or AI journey!",
+            "content": "Hey, I'm Arati's AI twin. Ask me about my projects, my skills, or how I got into AI.",
         }
     )
 
