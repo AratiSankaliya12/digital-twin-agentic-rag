@@ -7,3 +7,5 @@ chroma_db_agent/
 chroma_db_api/
 *.DS_Store
 memory*.json
+.vscode/
+.pytest_cache/
