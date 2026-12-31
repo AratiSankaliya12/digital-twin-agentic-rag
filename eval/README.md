@@ -82,6 +82,18 @@ I added two questions for the fix itself. "Are you an AI?" → "Yes, I'm Arati's
 
 Still failing: the nickname (k=3 misses `profile.json`), "where are you from" (says India, not Surat), and the salary deflection under the strict scorer.
 
+### After the knowledge-base fix (same day, forced mode, 2 runs)
+
+The nickname and hometown were only in `profile.json`, a tiny JSON file whose chunk never ranked in the top 3. I added both facts to `hr_qa_knowledge_base.txt` in the same Q&A style the retriever already matches well, and added that file as an expected source for C1 and C2.
+
+| Forced mode, 24 questions | after honesty fix | after KB fix |
+|---|---|---|
+| Answers correct | 88% (42/48) | **96%** (46/48) |
+| Correct on answerable questions | 89% (34/38) | **100%** (38/38) |
+| Right file retrieved (hit-rate@k) | 93% (14/15) | **100%** (15/15) |
+
+The only remaining "wrong" answers are the salary question: a polite deflection with no invented number, which the strict scorer counts as wrong. Routing is still 88% (21/24), because "thanks a lot!", "capital of Japan" and "Are you an AI?" trigger a search they don't need. That's harmless but wasted, and it's the next classifier fix.
+
 ### Limits of this eval
 
 22 questions is small, and temperature 0.7 means answers vary between runs. Treat differences of one or two answers as noise. The fact match is lexical: a correct answer phrased with different words can be marked wrong, which is why every failure above was also read by hand.

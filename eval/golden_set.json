@@ -214,7 +214,8 @@
    "q": "What's your nickname?",
    "should_retrieve": true,
    "sources": [
-    "profile.json"
+    "profile.json",
+    "hr_qa_knowledge_base.txt"
    ],
    "facts": [
     [
