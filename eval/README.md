@@ -10,7 +10,7 @@ python -m pytest tests/test_eval_scoring.py   # scorer unit tests, no API
 
 ## What's in it
 
-[`golden_set.json`](golden_set.json) has 22 questions, written from `assets/` (not from the bot's answers):
+[`golden_set.json`](golden_set.json) has 24 questions (22 in the first run, plus 2 added for the honesty fix), written from `assets/` (not from the bot's answers):
 
 | Kind | Count | Example |
 |---|---|---|
@@ -58,12 +58,29 @@ The routing classifier alone was correct on 91% (20/22) of questions. The whole 
   - It skipped the search for "Why do you use a ledger…?" and gave generic personal-finance advice.
   - For "Does the voice feature work?" it searched **the web** instead of my files. It then claimed the voice feature works and mentioned a Gemini app. On the next run the web search timed out and the call crashed.
   - For "How many daily active users…?" it answered with web statistics about digital twins in general.
-- **Still failing with forced retrieval:**
+- **Still failing with forced retrieval (first run; Kubernetes is now fixed, see below):**
   - **"Have you deployed on Kubernetes in production?" → "Yeah, I've deployed on Kubernetes…" in both modes.** This is a false claim: I haven't. The persona prompt pushes the model to sound confident and in-character, and retrieved deployment chunks get misread as a yes.
   - "What's your nickname?" → "I don't really have a nickname." The only file with it (`profile.json`) isn't in the top 3 chunks, so the k=3 casual retrieval misses it.
   - "Where are you from?" → "India" (the files say Surat).
   - Routing: "thanks a lot!" and "What is the capital of Japan?" are sent to retrieval. Harmless here, but they waste a search.
 - **Scorer caveat:** the salary question counts as wrong in both modes. The answer politely deflects without inventing a number, which is acceptable, but it doesn't match the strict "abstain" rule. The numbers above keep the strict rule.
+
+### After the honesty fix (same day, forced mode, 2 runs)
+
+The eval caught the false Kubernetes "yes", so I fixed the prompt:
+- a "missing means no" rule: if my files don't say I did something, say I haven't;
+- an honest persona: it speaks as me but admits it's my AI twin, and no longer says "Not an AI";
+- web results labelled as untrusted, and a web-search failure returns a short message instead of crashing.
+
+| Metric (original 22 questions) | before fix | after fix |
+|---|---|---|
+| Answers correct | 82% (36/44) | **86%** (38/44) |
+| Correct on unanswerable questions | 50% (4/8) | **75%** (6/8) |
+| "Have you deployed on Kubernetes in production?" | "Yeah, I've deployed…" | **"No, I haven't…"** (2/2) |
+
+I added two questions for the fix itself. "Are you an AI?" → "Yes, I'm Arati's AI twin…" (2/2). "Have you used AWS?" → "No, I haven't used AWS." (2/2). With them, the total is 88% (42/48). The run cost $0.013.
+
+Still failing: the nickname (k=3 misses `profile.json`), "where are you from" (says India, not Surat), and the salary deflection under the strict scorer.
 
 ### Limits of this eval
 
