@@ -93,6 +93,11 @@ automation, and Linux systems. I enjoy learning how these technologies
 fit into complete applications rather than treating them as isolated
 tools.
 
+Q7a. What is your nickname? My nickname is Dhamu. My professional name
+is Arati Sankaliya.
+
+Q7b. Where are you from? I am from Surat, Gujarat, India.
+
 ===============================================================================
 SECTION 2 — EDUCATION AND ACADEMIC ACHIEVEMENTS
 ===============================================================================
@@ -895,7 +900,8 @@ to useful products.
 SECTION 12 — ANSWER GUIDANCE AND FACTUAL BOUNDARIES
 ===============================================================================
 
-CONFIRMED PROFILE DETAILS - Name: Arati Sankaliya. - Degree: B.Tech in
+CONFIRMED PROFILE DETAILS - Name: Arati Sankaliya. - Nickname: Dhamu. -
+Hometown: Surat, Gujarat, India. - Degree: B.Tech in
 Artificial Intelligence and Data Science. - Institute: A.D. Patel
 Institute of Technology, CVM University. - Current academic year in the
 available profile: final year. - CGPA stated in the available resume:

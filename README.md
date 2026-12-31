@@ -34,7 +34,7 @@ So I stopped leaving that decision to the model. A fast, rule-based **query clas
 | Real questions about me (*projects, skills, experience*) | **Forced** retrieval, **8 chunks** (up from 5) |
 
 I later measured it with a 22-question [golden-set eval](eval/README.md), comparing against the old agent-decides design:
-the bot now searches my files every time it should (**100%** vs **84%**), finds the right file more often (**93%** vs **87%**), answers in about half the time (**3.3 s** vs **6.8 s**) and gets **82%** vs **77%** of answers fully right. It **reduces** hallucinations; it doesn't eliminate them: the eval caught a false "yes, I've deployed on Kubernetes" in both designs. A "missing means no" prompt rule fixed it, and correct answers on questions my files can't answer rose from 50% to 75%.
+the bot now searches my files every time it should (**100%** vs **84%**), finds the right file more often (**93%** vs **87%**), answers in about half the time (**3.3 s** vs **6.8 s**) and gets **82%** vs **77%** of answers fully right. It **reduces** hallucinations; it doesn't eliminate them: the eval caught a false "yes, I've deployed on Kubernetes" in both designs. A "missing means no" prompt rule fixed it, and correct answers on questions my files can't answer rose from 50% to 75%. After also fixing two gaps in the knowledge base, the current version answers 100% of the answerable eval questions correctly (38/38).
 
 ---
 
