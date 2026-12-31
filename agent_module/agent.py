@@ -505,7 +505,11 @@ def make_forced_retrieval_runnable(agent_executor, vectorstore):
 
 
 # --- PART 3: CREATE THE AGENT ---
-def create_agent_system(vectorstore):
+def create_agent_system(vectorstore, forced_retrieval: bool = True):
+    """Build the agent. forced_retrieval=False returns the bare AgentExecutor,
+    where the LLM alone decides whether to call search_my_files (the
+    behaviour before the classifier was added). The app always uses True;
+    eval/run_eval.py uses False for the "before" comparison."""
     llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.7)
 
     retriever = vectorstore.as_retriever(search_kwargs={"k": 5})
@@ -569,6 +573,8 @@ def create_agent_system(vectorstore):
     # RunnableLambda (not a custom Runnable subclass) for RunnableWithMessageHistory's
     # auto-append-to-history behavior to keep working — see
     # make_forced_retrieval_runnable's docstring for why.
+    if not forced_retrieval:
+        return agent_executor
     return make_forced_retrieval_runnable(agent_executor, vectorstore)
 
 

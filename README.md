@@ -33,7 +33,8 @@ So I stopped leaving that decision to the model. A fast, rule-based **query clas
 | Light personal questions (*"what's your name?"*) | Light retrieval, **3 chunks** |
 | Real questions about me (*projects, skills, experience*) | **Forced** retrieval, **8 chunks** (up from 5) |
 
-In my manual testing, ungrounded answers dropped noticeably. It **reduces** hallucinations; it doesn't eliminate them.
+I later measured it with a 22-question [golden-set eval](eval/README.md), comparing against the old agent-decides design:
+the bot now searches my files every time it should (**100%** vs **84%**), finds the right file more often (**93%** vs **87%**), answers in about half the time (**3.3 s** vs **6.8 s**) and gets **82%** vs **77%** of answers fully right. It **reduces** hallucinations; it doesn't eliminate them: the eval still catches a false "yes" to a Kubernetes question in both modes.
 
 ---
 
@@ -122,7 +123,7 @@ The folders follow my learning journey, from first experiments to the deployed a
 ## 🧩 Honest limitations
 
 * **The vector store is in-memory.** On Streamlit Cloud the persistent ChromaDB store couldn't open its SQLite file, so the index is rebuilt from `assets/` on every start. Fine for a personal demo; for production I'd use a hosted or persistent vector DB.
-* **Evaluation is manual so far.** I test with a set of real questions and check answers against my documents. Turning that into an automated eval set is the next step.
+* **The eval set is small.** 22 questions with a strict, lexical scorer ([eval/](eval/README.md)). Good enough to compare designs, not a benchmark.
 * **The classifier is rule-based.** It's fast and free, but messages that don't match any rule fall back to default behaviour.
 
 ---
