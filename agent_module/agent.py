@@ -20,15 +20,11 @@ from langchain_core.tools import create_retriever_tool
 from langchain_community.tools import DuckDuckGoSearchRun
 
 # Agent & Memory
-try:
-    from langchain_classic.agents import create_tool_calling_agent
-    from langchain_classic.agents.agent import AgentExecutor
-except Exception:
-    from langchain.agents import AgentExecutor
-
-    raise ImportError(
-        "Required agent API not found in installed langchain packages. Please install 'langchain-classic' or upgrade langchain to a compatible version."
-    )
+# (A try/except "fallback" used to sit here, but its except branch always
+# raised, so it did nothing useful. langchain-classic is pinned in
+# requirements.txt.)
+from langchain_classic.agents import create_tool_calling_agent
+from langchain_classic.agents.agent import AgentExecutor
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_community.chat_message_histories import FileChatMessageHistory
@@ -276,13 +272,17 @@ def setup_vectorstore():
             except Exception as e:
                 print(f"   ! Skipping {file} due to error: {e}")
 
-        if not all_docs:
-            raise ValueError("No valid documents found in assets folder")
+    # Checked after walking ALL folders. (It used to sit inside the loop, so
+    # if the top folder had no files of its own, it raised before ever
+    # looking at the subfolders.)
+    if not all_docs:
+        raise ValueError(f"No valid documents found in '{DATA_FOLDER}'")
 
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
     splits = text_splitter.split_documents(all_docs)
 
-    embedding_model = OpenAIEmbeddings()
+    # Timeout + retries so a slow or flaky API call fails cleanly instead of hanging.
+    embedding_model = OpenAIEmbeddings(timeout=60, max_retries=2)
 
     try:
         chroma_client = chromadb.EphemeralClient()
@@ -292,7 +292,7 @@ def setup_vectorstore():
             client=chroma_client,
         )
     except Exception as e:
-        raise RuntimeError(f"Vector DB failed: {str(e)}")
+        raise RuntimeError(f"Vector DB failed: {str(e)}") from e
     return vectorstore
 
 
@@ -549,7 +549,9 @@ def create_agent_system(vectorstore, forced_retrieval: bool = True):
     where the LLM alone decides whether to call search_my_files (the
     behaviour before the classifier was added). The app always uses True;
     eval/run_eval.py uses False for the "before" comparison."""
-    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.7)
+    # timeout: give up on one call after 30 s; max_retries: retry transient
+    # failures (timeouts, 429, 5xx) twice before the error reaches the app.
+    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.7, timeout=30, max_retries=2)
 
     retriever = vectorstore.as_retriever(search_kwargs={"k": 5})
     rag_tool = create_retriever_tool(
