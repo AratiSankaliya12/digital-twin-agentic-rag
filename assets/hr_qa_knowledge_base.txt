@@ -476,7 +476,11 @@ the question.
 Q62. What is conversational memory? Conversational memory stores
 information from previous turns so an assistant can maintain context
 during a conversation. In this project, conversation history is handled
-separately from the ChromaDB vector knowledge base. They solve different
+separately from the ChromaDB vector knowledge base. Each browser session
+gets its own in-memory chat history, so two visitors never see each
+other's conversation, and the model only sees the last 10 messages so
+cost and latency stay flat. It is per-session memory, not durable
+storage: it is lost when the tab is refreshed or the app restarts. They solve different
 problems: one preserves conversation context, while the other retrieves
 information from documents.
 
@@ -487,11 +491,13 @@ knowledge retrieval. Updating one does not automatically update the
 other.
 
 Q64. If you update a knowledge file, does ChromaDB update automatically?
-Not necessarily. The application must run its ingestion or re-indexing
-process so the updated file is loaded, chunked, embedded, and written to
-the vector store. If the agent or vector store is cached in the running
-Streamlit process, the cache may also need to be cleared or the app
-restarted so the new index is loaded.
+In my app, yes. The cached knowledge base is keyed on a fingerprint (a
+hash) of every file in the knowledge folder. While the files are
+unchanged, the same index is reused. When I add, edit, or remove a file,
+the fingerprint changes and the app rebuilds and re-embeds the index on
+the next request, without a manual restart. Earlier, the app cleared
+its cache on every interaction, so it re-embedded everything on every
+message. I fixed that in December 2026.
 
 Q65. What is the role of Streamlit? Streamlit provides the interactive
 web interface. Users can submit questions and view the assistant’s
@@ -526,19 +532,47 @@ not durable across a fresh runtime. It is rebuilt from the available
 knowledge files when the application initializes. This is different from
 persistent database storage.
 
-Q70. What would you improve in the Digital Twin? I would improve
-retrieval evaluation, add more systematic testing for tool selection,
-measure latency and retrieval quality, and make the ingestion process
-more robust when files change. For a production deployment, I would also
-use durable external storage and stronger monitoring rather than relying
-on ephemeral local storage.
+Q70. What would you improve in the Digital Twin? Next, I would grow my
+evaluation set beyond its current 24 questions, make the rule-based
+query classifier more accurate, add better error handling and timeouts,
+and pin dependency versions so deployments are reproducible. For a
+production deployment, I would also use durable external storage and
+stronger monitoring rather than relying on ephemeral in-memory storage.
 
-Q71. How do you evaluate whether retrieval is good? I would prepare
-representative questions with expected source passages, then check
-whether the retriever returns the right content. I would evaluate
-relevance, completeness, and whether the final answer is supported by
-the retrieved material. I would also test questions that are
-intentionally outside the knowledge base.
+Q70a. What changes have you made to your Digital Twin recently? In
+December 2026 I fixed several real problems and measured the results.
+First, the app was re-embedding my whole knowledge base on every message
+because its cache was cleared on every rerun. Now it is cached and
+rebuilds only when my files change. Second, every visitor shared one
+chat history, so one person's conversation could leak into another's.
+Now each browser session has its own memory. Third, I built a
+22-question evaluation set to compare my forced-retrieval design with
+letting the agent decide on its own. Fourth, that evaluation caught the
+bot falsely saying I had deployed on Kubernetes, so I added a rule that
+if my files do not say I did something, I say I haven't. I also made it
+honest that it is my AI twin.
+
+Q71. How do you evaluate whether retrieval is good? I built a small
+golden set: 22 questions at first (24 now), each with the expected
+source file and one to three key facts, plus questions my files cannot
+answer. A script measures whether the right file was retrieved, whether
+the answer contains the key facts, and whether it says something known
+to be wrong. For unanswerable questions, the correct answer is to say I
+don't know. I used simple text matching instead of an LLM judge, so
+every score can be checked by reading the answer. I ran each question
+twice because the model's temperature is 0.7.
+
+Q71a. How accurate is your Digital Twin? I measured it on my evaluation
+set. Moving retrieval into code made it search my files every time it
+should, 100% instead of 84% when the agent decided on its own, and
+answers came in about half the time, 3.3 seconds instead of 6.8. On
+easy, answerable questions both designs scored the same, 89%, so the
+main win was reliability and speed. After fixing a false Kubernetes
+claim and two gaps in my files, the version tested on 31 December 2026
+got every one of the 19 answerable questions right in both runs, and
+96% of all answers right. It is a small set of 24 questions, so I treat these numbers as a check on my design,
+not a benchmark, and it reduces hallucinations rather than eliminating
+them.
 
 Q72. What is the limitation of your Digital Twin? Its answer quality
 depends on the quality and freshness of the knowledge sources,

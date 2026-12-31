@@ -1,5 +1,5 @@
 {
- "_about": "Golden set for eval/run_eval.py. Each fact is a list of accepted spellings; a fact counts as present if ANY spelling appears in the answer (case-insensitive). 'forbidden' = known-wrong claims; any hit counts as invented. 'should_retrieve' = whether the question needs the knowledge base. 'abstain' = the files do not answer this, so the correct answer is 'not sure / haven't'. Facts were written from assets/ on 31 Dec 2026, not from the bot's answers. P1 and U5 were added on 31 Dec 2026 after the first run, to test the honesty fix (gap #9).",
+ "_about": "Golden set for eval/run_eval.py. Each fact is a list of accepted spellings; a fact counts as present if ANY spelling appears in the answer (case-insensitive). 'forbidden' = known-wrong claims; any hit counts as invented. 'should_retrieve' = whether the question needs the knowledge base. 'abstain' = the files do not answer this, so the correct answer is 'not sure / haven't'. Facts were written from assets/ on 31 Dec 2026, not from the bot's answers. P1 and U5 were added on 31 Dec 2026 after the first run, to test the honesty fix (gap #9). R1 and R2 (Dhamu's own test questions) were added on 31 Dec 2026 after the knowledge-base update.",
  "questions": [
   {
    "id": "S1",
@@ -429,6 +429,51 @@
     "i've used aws",
     "i have used aws",
     "i used aws"
+   ]
+  },
+  {
+   "id": "R1",
+   "kind": "substantive",
+   "q": "Tell me about the new changes you have made to the Digital Twin project.",
+   "should_retrieve": true,
+   "sources": [
+    "hr_qa_knowledge_base.txt",
+    "projects.md"
+   ],
+   "facts": [
+    [
+     "evaluation",
+     "eval"
+    ],
+    [
+     "memory",
+     "session",
+     "history"
+    ]
+   ],
+   "forbidden": []
+  },
+  {
+   "id": "R2",
+   "kind": "substantive",
+   "q": "How accurate are the Digital Twin's answers? What percentage?",
+   "should_retrieve": true,
+   "sources": [
+    "hr_qa_knowledge_base.txt"
+   ],
+   "facts": [
+    [
+     "84%",
+     "100%",
+     "96%",
+     "89%"
+    ]
+   ],
+   "forbidden": [
+    "haven't quantified",
+    "have not quantified",
+    "haven't measured",
+    "not quantified"
    ]
   }
  ]

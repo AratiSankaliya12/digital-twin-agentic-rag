@@ -10,7 +10,7 @@ python -m pytest tests/test_eval_scoring.py   # scorer unit tests, no API
 
 ## What's in it
 
-[`golden_set.json`](golden_set.json) has 24 questions (22 in the first run, plus 2 added for the honesty fix), written from `assets/` (not from the bot's answers):
+[`golden_set.json`](golden_set.json) has 26 questions (22 in the first run, plus 2 for the honesty fix and 2 from a real test chat), written from `assets/` (not from the bot's answers):
 
 | Kind | Count | Example |
 |---|---|---|
@@ -93,6 +93,12 @@ The nickname and hometown were only in `profile.json`, a tiny JSON file whose ch
 | Right file retrieved (hit-rate@k) | 93% (14/15) | **100%** (15/15) |
 
 The only remaining "wrong" answers are the salary question: a polite deflection with no invented number, which the strict scorer counts as wrong. Routing is still 88% (21/24), because "thanks a lot!", "capital of Japan" and "Are you an AI?" trigger a search they don't need. That's harmless but wasted, and it's the next classifier fix.
+
+### After updating the knowledge base with the December work (forced mode, 26 questions × 2 runs)
+
+The bot used to answer "How accurate is it?" with "I haven't quantified it". That was true before this eval existed, because the knowledge base still described evaluation as future work. I added Q&A about the December fixes and these results, plus two new golden questions taken word for word from a real test chat: R1 ("new changes") and R2 ("how accurate… what percentage?"). R2 treats "haven't quantified" as a known-wrong claim.
+
+Results: **92% (48/52)** of answers correct, **100% (42/42)** on answerable questions, hit-rate 100%, 2.9 s average answer time, run cost $0.014. Both new questions were correct in both runs. The 4 failures are the salary deflection (2) and the favourite-movie question (2). The movie answer ("I don't really have a favorite movie mentioned in my files") is honest, but it isn't on the scorer's abstain list. I left the scorer unchanged rather than adjusting it after seeing the results.
 
 ### Limits of this eval
 
