@@ -224,8 +224,9 @@ if user_input:
 
             full_response = response["output"]
 
-            # --- HUMANIZATION ---
-            full_response = full_response.replace("Arati's", "my")
+            # (A blind replace("Arati's", "my") used to run here. The system
+            # prompt already enforces first person, and the replace broke the
+            # honest "I'm Arati's AI twin" answer into "I'm my AI twin".)
 
             # --- TTS GENERATION ---
             audio_bytes = None
