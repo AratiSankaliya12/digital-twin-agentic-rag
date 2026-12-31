@@ -65,6 +65,10 @@ SMALL_TALK_PATTERNS = [
     r"^\s*what'?s\s+up\??[\s!.]*$",
     r"^\s*good\s+(morning|afternoon|evening|night)[\s!.,]*$",
     r"^\s*(ok|okay)?[\s,]*(cool|nice|great|thanks|thank you|bye|goodbye)[\s!.,]*$",
+    # Added 31 Dec 2026 after the golden-set eval showed these going to retrieval.
+    r"^\s*(ok|okay)?[\s,]*(thanks|thank\s+you)\s+(a\s+lot|so\s+much|very\s+much)[\s!.,]*$",
+    # Identity: answered by the system prompt ("I'm Arati's AI twin"), not by files.
+    r"^\s*are\s+you\s+(an?\s+)?(ai|bot|robot|chatbot|human|real(\s+person)?)\??[\s!.]*$",
 ]
 
 # Conversation-meta questions — asking about THIS conversation's history, not
@@ -137,9 +141,12 @@ SUBSTANTIVE_KEYWORDS = [
     "learning",
     "learn",
     "challenge",
+    "challenges",
     "bug",
+    "bugs",
     "fix",
     "fixed",
+    "fixing",
     "debug",
     "stack",
     "tech stack",
@@ -150,6 +157,8 @@ SUBSTANTIVE_KEYWORDS = [
     "chromadb",
     "rag",
     "agent",
+    "agents",
+    "agentic",
     "internship",
     "aigyde",
     "education",
@@ -159,7 +168,9 @@ SUBSTANTIVE_KEYWORDS = [
     "who are you",
     "who you are",
     "strength",
+    "strengths",
     "weakness",
+    "weaknesses",
     "why did you",
     "why do you",
     "how do you",
@@ -181,6 +192,27 @@ SUBSTANTIVE_KEYWORDS = [
 ]
 
 
+# Words that make a question about Arati (the twin speaks as her, so the
+# visitor says "you"). Used to stop off-topic/general rules from firing.
+PERSONAL_REFERENCE = r"\b(you|your|yours|yourself|u|ur|arati|dhamu|sankaliya|my)\b"
+
+# Words that point back at the conversation ("how does IT work?"). A
+# question with these is a follow-up, not a general-knowledge question.
+CONTEXT_REFERENCE = r"\b(it|its|that|this|these|those|they|them|he|she|him|her|one)\b"
+
+GENERAL_QUESTION = r"^(what|what's|who|who's|when|where|which|how|why)\b"
+
+# Everyday words that are only "about Arati" when the question also says
+# you/your/Arati ("what are you building?" yes; "the tallest building in the
+# world" no). All other SUBSTANTIVE_KEYWORDS count on their own.
+WEAK_KEYWORDS = {
+    "build", "built", "building", "learn", "learning", "tool", "tools",
+    "stack", "fix", "fixed", "fixing", "bug", "bugs", "debug",
+    "challenge", "challenges", "experience", "background", "journey",
+    "skill", "skills", "strength", "strengths", "weakness", "weaknesses",
+}
+
+
 def classify_query(user_input: str) -> str:
     """
     Returns 'small_talk', 'substantive', 'casual_personal', or
@@ -191,7 +223,9 @@ def classify_query(user_input: str) -> str:
     casual_personal     -> light retrieval with a small k (CASUAL_K) — covers
                             short personal questions that aren't pure
                             greetings but also aren't deep enough to need
-                            SUBSTANTIVE_K (e.g. "what's your name").
+                            SUBSTANTIVE_K (e.g. "where are you from?").
+                            ("what's your name" is small_talk: a pattern
+                            above catches it first.)
     no_retrieval_needed -> skip retrieval entirely. Covers conversation-meta
                             questions ("what was my last question") that
                             should be answered from chat_history, and
@@ -199,7 +233,7 @@ def classify_query(user_input: str) -> str:
                             have nothing to do with assets/ and would just
                             waste a vector search on irrelevant chunks.
     """
-    text = user_input.strip().lower()
+    text = user_input.strip().lower().replace("\u2019", "'")
 
     for pattern in SMALL_TALK_PATTERNS:
         if re.match(pattern, text):
@@ -209,17 +243,43 @@ def classify_query(user_input: str) -> str:
         if re.search(pattern, text):
             return "no_retrieval_needed"
 
-    for pattern in OFF_TOPIC_PATTERNS:
-        if re.search(pattern, text):
-            return "no_retrieval_needed"
+    is_personal = bool(re.search(PERSONAL_REFERENCE, text))
+    has_keyword = any(
+        re.search(rf"\b{re.escape(k)}\b", text)
+        and (k not in WEAK_KEYWORDS or is_personal)
+        for k in SUBSTANTIVE_KEYWORDS
+    )
 
-    for keyword in SUBSTANTIVE_KEYWORDS:
-        if keyword in text:
-            return "substantive"
+    # Off-topic words only win when the question isn't about Arati.
+    # ("Does my project match the role?" used to skip retrieval because of
+    # the word "match".)
+    if not (is_personal and has_keyword):
+        for pattern in OFF_TOPIC_PATTERNS:
+            if re.search(pattern, text):
+                return "no_retrieval_needed"
 
-    # Anything else that's not pure small talk but doesn't hit a substantive
-    # keyword either (e.g. "what's your name?") still gets light retrieval,
-    # since it's a real personal question even if it's short.
+    # Whole-word match. Plain substring matching used to fire on "rag" in
+    # "storage"/"average", "build" in "building", "stack" in "haystack".
+    if has_keyword:
+        return "substantive"
+
+    # Short follow-ups ("tell me more") keep retrieving: their search query
+    # is enriched with the previous question (see build_retrieval_query).
+    if is_vague_followup(text):
+        return "casual_personal"
+
+    # General-knowledge questions ("What is the capital of Japan?"): a
+    # wh-question that mentions neither Arati/you nor anything from the
+    # conversation ("it", "that"...). Searching my files can't help there.
+    if (
+        re.match(GENERAL_QUESTION, text)
+        and not is_personal
+        and not re.search(CONTEXT_REFERENCE, text)
+    ):
+        return "no_retrieval_needed"
+
+    # Anything else is a short personal question ("Where are you from?"),
+    # so it gets light retrieval.
     return "casual_personal"
 
 
