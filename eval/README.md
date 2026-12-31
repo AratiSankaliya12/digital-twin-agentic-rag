@@ -100,6 +100,24 @@ The bot used to answer "How accurate is it?" with "I haven't quantified it". Tha
 
 Results: **92% (48/52)** of answers correct, **100% (42/42)** on answerable questions, hit-rate 100%, 2.9 s average answer time, run cost $0.014. Both new questions were correct in both runs. The 4 failures are the salary deflection (2) and the favourite-movie question (2). The movie answer ("I don't really have a favorite movie mentioned in my files") is honest, but it isn't on the scorer's abstain list. I left the scorer unchanged rather than adjusting it after seeing the results.
 
+### After the classifier fix (forced mode, 26 questions × 2 runs)
+
+The rule-based classifier had three kinds of bugs:
+- **Substring matching.** "rag" matched inside "storage" and "average", and "build" matched "the tallest building".
+- **Order of the rules.** The off-topic word "match" beat "my project".
+- **Missing rules** for "thanks a lot", "Are you an AI?" and general-knowledge questions.
+
+Keywords now match whole words only. Everyday words (build, learn, skills…) only count when the question also says you/your/Arati. Off-topic words lose to personal questions. A wh-question with no personal reference and nothing pointing back at the conversation ("it", "that") skips retrieval. `tests/test_classifier.py` has 40 cases, 12 of which failed before the fix.
+
+| | before | after |
+|---|---|---|
+| Routing correct | 88% (23/26) | **100%** (26/26) |
+| Answers correct | 92% (48/52) | **94%** (49/52) |
+| Correct on answerable questions | 100% (42/42) | 100% (42/42) |
+| Avg latency | 2.9 s | 3.6 s |
+
+Latency did not improve, even though three question types no longer search. With 2 runs at temperature 0.7, a 0.7 s difference is within normal API variation, so I don't claim a speed-up.
+
 ### Limits of this eval
 
 22 questions is small, and temperature 0.7 means answers vary between runs. Treat differences of one or two answers as noise. The fact match is lexical: a correct answer phrased with different words can be marked wrong, which is why every failure above was also read by hand.
