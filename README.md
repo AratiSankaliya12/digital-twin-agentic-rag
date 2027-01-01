@@ -89,7 +89,7 @@ the bot now searches my files every time it should (**100%** vs **84%**), finds 
     ```bash
     pip install -r requirements.txt
     ```
-    Versions are pinned (tested on Python 3.13 and 3.14). For tests: `pip install -r requirements-dev.txt` then `python -m pytest`.
+    `requirements.txt` is a full lock for Python 3.12 (what Streamlit Cloud uses), generated from the direct pins in `requirements.in` (see the comment at its top). Tested on 3.12, 3.13 and 3.14. For tests: `pip install -r requirements-dev.txt` then `python -m pytest`.
 4. **Add your OpenAI API key** in a `.env` file in the root folder:
     ```env
     OPENAI_API_KEY=your_key_here
